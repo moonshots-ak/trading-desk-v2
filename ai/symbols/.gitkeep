@@ -1,0 +1,3 @@
+# Per-symbol context is created here at runtime.
+# Each analyzed symbol gets its own folder: ai/symbols/SYMBOL_NS/
+# containing summary.md and trade_history.jsonl

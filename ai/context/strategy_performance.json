@@ -1,0 +1,128 @@
+{
+  "last_updated": "2026-05-23T00:00:00+00:00",
+  "note": "Auto-updated after each workflow run. Weights adjust once a strategy has ≥10 resolved trades.",
+  "strategies": {
+    "Opening Range Breakout (ORB)": {
+      "weight": 0.7,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "VWAP Mean Reversion": {
+      "weight": 0.65,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "VWAP Trend Follow": {
+      "weight": 0.65,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "CPR Breakout": {
+      "weight": 0.7,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "NR7 Volatility Breakout": {
+      "weight": 0.6,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Supertrend + ADX": {
+      "weight": 0.8,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "EMA Crossover": {
+      "weight": 0.75,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Donchian Channel Breakout": {
+      "weight": 0.7,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Bollinger Band Squeeze": {
+      "weight": 0.65,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "RSI Regime": {
+      "weight": 0.7,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "MACD Trend Continuation": {
+      "weight": 0.75,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Gap and Go": {
+      "weight": 0.6,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "OI + Price Breakout": {
+      "weight": 0.65,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Pairs Statistical Arb": {
+      "weight": 0.55,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    },
+    "Expiry Calendar Effect": {
+      "weight": 0.5,
+      "total_signals": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": null
+    }
+  },
+  "weights": {
+    "Opening Range Breakout (ORB)": 0.7,
+    "VWAP Mean Reversion": 0.65,
+    "VWAP Trend Follow": 0.65,
+    "CPR Breakout": 0.7,
+    "NR7 Volatility Breakout": 0.6,
+    "Supertrend + ADX": 0.8,
+    "EMA Crossover": 0.75,
+    "Donchian Channel Breakout": 0.7,
+    "Bollinger Band Squeeze": 0.65,
+    "RSI Regime": 0.7,
+    "MACD Trend Continuation": 0.75,
+    "Gap and Go": 0.6,
+    "OI + Price Breakout": 0.65,
+    "Pairs Statistical Arb": 0.55,
+    "Expiry Calendar Effect": 0.5
+  }
+}
