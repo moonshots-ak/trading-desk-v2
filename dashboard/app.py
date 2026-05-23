@@ -31,6 +31,9 @@ with st.sidebar:
             "📄 Report Browser",
             "📊 Trade Log",
             "🧠 Agent Insights",
+            "🌐 Market Intelligence",
+            "🌅 Morning Brief",
+            "🔬 Backtest",
             "Market Overview",
             "Strategy Analysis",
             "Full Report",
@@ -724,351 +727,191 @@ elif page == "Feedback":
         st.success(f"Feedback '{feedback}' recorded for {symbol}. Thank you!")
 
 
-st.set_page_config(
-    page_title="TradingDesk",
-    page_icon="📈",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+# ─── Market Intelligence ───────────────────────────────────────────────────────
+elif page == "🌐 Market Intelligence":
+    st.header("🌐 Market Intelligence")
+    st.caption("FII/DII institutional flow analysis — streak detection, divergence signals, and momentum.")
 
+    data = _get("/workflow/market-intelligence", timeout=30)
 
-# ── Sidebar ────────────────────────────────────────────────────────────────────
-with st.sidebar:
-    st.title("📈 TradingDesk")
-    st.caption("AI-Driven Indian Stock Market Hub")
-    st.divider()
+    if "error" in data:
+        st.error(f"Could not fetch flow data: {data['error']}")
+        st.info("FII/DII data is fetched from NSE public API. Ensure internet access is available.")
+    else:
+        flow = data.get("fii_dii", {})
+        signal = flow.get("signal", "NEUTRAL")
+        confidence = flow.get("confidence", 0)
+        signal_colour = {"BULLISH": "🟢", "BEARISH": "🔴", "NEUTRAL": "🟡"}.get(signal, "⚪")
 
-    page = st.selectbox(
-        "Navigate",
-        ["🔧 Health Check", "Market Overview", "Strategy Analysis", "Full Report", "Sector Analysis", "Feedback"],
-    )
-    st.divider()
-    st.caption("Market hours: 09:15 – 15:30 IST")
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("FII/DII Signal", f"{signal_colour} {signal}")
+        col1.caption(f"Confidence: {confidence}%")
+        col2.metric("FII Today ₹Cr", f"{flow.get('fii_net_today', 0):+,.0f}")
+        col2.caption(f"5-day: {flow.get('fii_5d_net', 0):+,.0f} Cr")
+        col3.metric("DII Today ₹Cr", f"{flow.get('dii_net_today', 0):+,.0f}")
+        col3.caption(f"5-day: {flow.get('dii_5d_net', 0):+,.0f} Cr")
+        col4.metric("FII Streak", f"{flow.get('fii_streak', 0):+d} days")
+        col4.caption(f"DII streak: {flow.get('dii_streak', 0):+d} days")
 
-
-# ── Helper ─────────────────────────────────────────────────────────────────────
-@st.cache_data(ttl=300)
-def fetch_strategies(symbol: str) -> dict:
-    try:
-        with httpx.Client(timeout=60) as client:
-            resp = client.post(f"{API_BASE}/strategies/all", json={"symbol": symbol})
-            resp.raise_for_status()
-            return resp.json()
-    except Exception as exc:
-        return {"error": str(exc)}
-
-
-@st.cache_data(ttl=300)
-def fetch_report(symbol: str) -> dict:
-    try:
-        with httpx.Client(timeout=120) as client:
-            resp = client.post(
-                f"{API_BASE}/collation/report",
-                json={"symbol": symbol, "include_fundamental": True, "include_sector": True},
+        if flow.get("divergence"):
+            st.warning(
+                f"⚠️ **Divergence detected:** {flow.get('divergence_type', '')} — "
+                "FII and DII moving in opposite directions."
             )
-            resp.raise_for_status()
-            return resp.json()
-    except Exception as exc:
-        return {"error": str(exc)}
 
+        if flow.get("fii_momentum"):
+            momentum = flow["fii_momentum"]
+            icon = "⬆️" if momentum == "ACCELERATING" else ("⬇️" if momentum == "DECELERATING" else "➡️")
+            st.info(f"{icon} FII momentum: **{momentum}**")
 
-@st.cache_data(ttl=60)
-def fetch_sector(sector: str) -> dict:
-    try:
-        with httpx.Client(timeout=60) as client:
-            resp = client.post(f"{API_BASE}/sector/analyze", json={"sector": sector})
-            resp.raise_for_status()
-            return resp.json()
-    except Exception as exc:
-        return {"error": str(exc)}
+        if flow.get("signal_reason"):
+            with st.container(border=True):
+                st.markdown(f"**Signal reason:** {flow['signal_reason']}")
 
-
-def signal_badge(signal: str) -> str:
-    colours = {"BUY": "🟢", "SELL": "🔴", "HOLD": "🟡", "NEUTRAL": "⚪"}
-    return f"{colours.get(signal, '⚪')} {signal}"
-
-
-# ── Health check helpers ───────────────────────────────────────────────────────
-
-STATUS_ICON = {
-    "ok": "✅",
-    "error": "❌",
-    "not_configured": "⚠️",
-    "skipped": "⏭️",
-}
-
-STATUS_COLOUR = {
-    "ok": "success",
-    "error": "error",
-    "not_configured": "warning",
-    "skipped": "info",
-}
-
-CATEGORY_ICON = {
-    "llm": "🤖",
-    "data": "📊",
-    "memory": "🧠",
-    "messaging": "💬",
-    "infra": "🏗️",
-}
-
-
-def run_health_check() -> dict:
-    try:
-        with httpx.Client(timeout=90) as client:
-            resp = client.get(f"{API_BASE}/health/full")
-            resp.raise_for_status()
-            return resp.json()
-    except httpx.ConnectError:
-        return {"_api_down": True}
-    except Exception as exc:
-        return {"_error": str(exc)}
-
-
-def render_service_card(svc: dict) -> None:
-    icon = STATUS_ICON.get(svc["status"], "❓")
-    cat_icon = CATEGORY_ICON.get(svc["category"], "")
-    latency = f" · {svc['latency_ms']:.0f} ms" if svc.get("latency_ms") else ""
-
-    with st.container(border=True):
-        col_a, col_b = st.columns([0.08, 0.92])
-        col_a.markdown(f"## {icon}")
-        with col_b:
-            st.markdown(f"**{cat_icon} {svc['name']}**{latency}")
-            fn = getattr(st, STATUS_COLOUR.get(svc["status"], "info"))
-            fn(svc["message"])
-            if svc.get("detail"):
-                with st.expander("Details"):
-                    st.json(svc["detail"])
-
-
-# ── Pages ──────────────────────────────────────────────────────────────────────
-
-if page == "🔧 Health Check":
-    st.header("🔧 System Health Check")
-    st.caption("Verify all external connections and API keys before running analysis.")
-
-    col_run, col_info = st.columns([0.25, 0.75])
-    run_btn = col_run.button("▶ Run Health Check", type="primary", use_container_width=True)
-    col_info.info(
-        "Checks: LLM providers (Gemini, Claude, GitHub Models), "
-        "Telegram bot, TradingView webhook, yfinance data, "
-        "Zerodha Kite, ChromaDB memory, SQLite DB, OpenClaw gateway."
-    )
-
-    if run_btn:
-        with st.spinner("Running checks… (may take up to 30 s for LLM providers)"):
-            result = run_health_check()
-
-        if result.get("_api_down"):
-            st.error(
-                "**Cannot reach the FastAPI backend.** "
-                "Start it first: `uvicorn analysis.api.main:app --reload --port 8000`"
-            )
-            st.stop()
-
-        if result.get("_error"):
-            st.error(f"Health check failed: {result['_error']}")
-            st.stop()
-
-        # ── Overall status banner ─────────────────────────────────────
-        overall = result.get("overall", "unknown")
-        healthy = result.get("healthy_count", 0)
-        total = result.get("total_count", 0)
-        checked_at = result.get("checked_at", "")
-
-        banner_map = {
-            "healthy":   ("🟢", "All systems operational", "success"),
-            "degraded":  ("🟡", "Some services need attention", "warning"),
-            "unhealthy": ("🔴", "Critical services are down", "error"),
-        }
-        b_icon, b_msg, b_fn = banner_map.get(overall, ("❓", "Unknown", "info"))
-        getattr(st, b_fn)(f"{b_icon} **{b_msg}** — {healthy}/{total} services healthy   ·   Checked at {checked_at[:19].replace('T', ' ')} UTC")
-
-        services = result.get("services", [])
-
-        # ── Progress bar ──────────────────────────────────────────────
-        st.progress(healthy / total if total else 0)
-
-        # ── Group by category ─────────────────────────────────────────
-        categories = {
-            "llm":       ("🤖 LLM Providers", []),
-            "data":      ("📊 Market Data",    []),
-            "memory":    ("🧠 Memory / DB",    []),
-            "messaging": ("💬 Messaging",      []),
-            "infra":     ("🏗️ Infrastructure", []),
-        }
-        for svc in services:
-            cat = svc.get("category", "infra")
-            if cat in categories:
-                categories[cat][1].append(svc)
-
-        for cat_key, (cat_label, svcs) in categories.items():
-            if not svcs:
-                continue
-            st.subheader(cat_label)
-            cols = st.columns(min(len(svcs), 2))
-            for i, svc in enumerate(svcs):
-                with cols[i % 2]:
-                    render_service_card(svc)
-
-        # ── Raw JSON (expandable) ─────────────────────────────────────
-        with st.expander("Raw JSON response"):
-            st.json(result)
-
-        # ── Actionable next steps ─────────────────────────────────────
-        errors = [s for s in services if s["status"] in ("error", "not_configured")]
-        if errors:
-            st.subheader("📋 Action Required")
-            for svc in errors:
-                icon = STATUS_ICON[svc["status"]]
-                with st.expander(f"{icon} Fix: {svc['name']}"):
-                    if svc["status"] == "not_configured":
-                        st.markdown(f"Add the missing key to your `.env` file and restart the API.\n\n`{svc['message']}`")
-                    else:
-                        st.markdown(f"**Error:** {svc['message']}")
-                    _fix_hints = {
-                        "Gemini Pro (Google AI)":   "Get key at https://aistudio.google.com → API Keys",
-                        "Claude (Anthropic)":        "Get key at https://console.anthropic.com",
-                        "GitHub Models":             "Create PAT at GitHub → Settings → Developer Settings → Tokens",
-                        "Telegram Bot":              "Create a bot via @BotFather on Telegram → copy the token",
-                        "ChromaDB (Vector Memory)":  "Run: `chroma run --path ./memory/vectordb --port 8001`",
-                        "OpenClaw Gateway":          "Run: `openclaw gateway` in a separate terminal",
-                        "Zerodha Kite Connect":      "Login at kite.trade → API → generate access token (expires daily)",
-                    }
-                    hint = _fix_hints.get(svc["name"])
-                    if hint:
-                        st.info(f"💡 {hint}")
-
-
-elif page == "Market Overview":
-    st.header("Market Overview")
-    symbol = st.text_input("NSE Symbol (e.g. RELIANCE.NS)", value="RELIANCE.NS").strip().upper()
-
-    if symbol:
-        col1, col2, col3 = st.columns(3)
-        try:
-            import yfinance as yf
-            ticker = yf.Ticker(symbol)
-            info = ticker.fast_info
-            ltp = getattr(info, "last_price", None)
-            prev = getattr(info, "previous_close", None)
-            chg = ((ltp - prev) / prev * 100) if ltp and prev else 0
-            col1.metric("LTP", f"₹{ltp:,.2f}" if ltp else "N/A", f"{chg:+.2f}%")
-            col2.metric("Day High", f"₹{getattr(info, 'day_high', 0):,.2f}")
-            col3.metric("Day Low", f"₹{getattr(info, 'day_low', 0):,.2f}")
-
-            # Price chart
-            df = ticker.history(period="6mo", interval="1d", auto_adjust=True)
-            if not df.empty:
-                fig = go.Figure(data=[go.Candlestick(
-                    x=df.index,
-                    open=df["Open"], high=df["High"],
-                    low=df["Low"], close=df["Close"],
-                )])
-                fig.update_layout(title=f"{symbol} — 6M Chart", xaxis_rangeslider_visible=False)
-                st.plotly_chart(fig, use_container_width=True)
-        except Exception as exc:
-            st.error(f"Could not load data: {exc}")
-
-
-elif page == "Strategy Analysis":
-    st.header("Strategy Signal Matrix")
-    symbol = st.text_input("NSE Symbol", value="RELIANCE.NS").strip().upper()
-
-    if st.button("Run All 15 Strategies", type="primary"):
-        with st.spinner("Evaluating strategies..."):
-            result = fetch_strategies(symbol)
-
-        if "error" in result:
-            st.error(result["error"])
-        else:
-            signals = result.get("signals", [])
-            buy = sum(1 for s in signals if s["signal"] == "BUY")
-            sell = sum(1 for s in signals if s["signal"] == "SELL")
-            hold = sum(1 for s in signals if s["signal"] in ("HOLD", "NEUTRAL"))
-
-            col1, col2, col3 = st.columns(3)
-            col1.metric("🟢 BUY signals", buy)
-            col2.metric("🔴 SELL signals", sell)
-            col3.metric("🟡 HOLD/NEUTRAL", hold)
-
-            rows = [
-                {
-                    "Strategy": s["strategy"],
-                    "Signal": signal_badge(s["signal"]),
-                    "Strength": f"{s['strength']:.0%}",
-                    "Timeframe": s["timeframe"],
-                    "Rationale": s["rationale"][:80] + "..." if len(s["rationale"]) > 80 else s["rationale"],
-                }
-                for s in signals
-            ]
+        days_data = flow.get("days", [])
+        if days_data:
+            st.subheader("Recent Flow History")
+            rows = []
+            for d in days_data[:10]:
+                rows.append({
+                    "Date": d.get("trade_date", ""),
+                    "FII Net ₹Cr": f"{d.get('fii_net', 0):+,.0f}",
+                    "DII Net ₹Cr": f"{d.get('dii_net', 0):+,.0f}",
+                })
             st.dataframe(pd.DataFrame(rows), use_container_width=True)
 
-
-elif page == "Full Report":
-    st.header("Full Institutional Analysis Report")
-    symbol = st.text_input("NSE Symbol", value="RELIANCE.NS").strip().upper()
-
-    if st.button("Generate Full Report", type="primary"):
-        with st.spinner("Generating report (this may take 30–60 seconds)..."):
-            result = fetch_report(symbol)
-
-        if "error" in result:
-            st.error(result["error"])
-        else:
-            col1, col2, col3, col4 = st.columns(4)
-            col1.metric("Final Signal", signal_badge(result.get("final_signal", "?")))
-            col2.metric("Conviction", result.get("conviction", "?"))
-            col3.metric("Target", f"₹{result['target_price']:,.2f}" if result.get("target_price") else "—")
-            col4.metric("Stop Loss", f"₹{result['stop_loss']:,.2f}" if result.get("stop_loss") else "—")
-
-            st.markdown(result.get("report_markdown", ""), unsafe_allow_html=False)
+            fii_nets = [d.get("fii_net", 0) for d in days_data[:10]]
+            dates_list = [d.get("trade_date", "") for d in days_data[:10]]
+            colours = ["#2ecc71" if v > 0 else "#e74c3c" for v in fii_nets]
+            fig = go.Figure(go.Bar(x=dates_list, y=fii_nets, marker_color=colours, name="FII Net"))
+            fig.update_layout(title="FII Net Cash Market (₹ Crore)", height=300)
+            st.plotly_chart(fig, use_container_width=True)
 
 
-elif page == "Sector Analysis":
-    st.header("Sector & Cyclical Analysis")
-    sector = st.selectbox(
-        "Select Sector",
-        ["Banking", "IT", "Pharma", "Auto", "FMCG", "Metal", "Energy", "Realty"],
+# ─── Morning Brief ─────────────────────────────────────────────────────────────
+elif page == "🌅 Morning Brief":
+    st.header("🌅 Morning Brief")
+    st.caption("Pre-market package: FII/DII flows, key levels, and trade agenda.")
+
+    if st.button("📋 Generate Morning Brief", type="primary"):
+        with st.spinner("Fetching market data…"):
+            brief = _get("/workflow/morning-brief", timeout=60)
+        st.session_state["morning_brief"] = brief
+    else:
+        brief = st.session_state.get("morning_brief", {})
+
+    if not brief:
+        st.info("Click **Generate Morning Brief** to fetch today's pre-market package.")
+    elif "error" in brief:
+        st.error(f"Could not generate brief: {brief['error']}")
+    else:
+        snap = brief.get("market_snapshot", {})
+        if snap:
+            st.subheader("📊 Market Snapshot")
+            snap_cols = st.columns(min(len(snap), 4))
+            for i, (name, info) in enumerate(snap.items()):
+                pct = info.get("change_pct", 0)
+                snap_cols[i % 4].metric(name, f"{info.get('last', 0):,.2f}", f"{pct:+.2f}%")
+
+        fii = brief.get("fii_dii", {})
+        if fii:
+            st.subheader("🏦 Institutional Flows")
+            fc1, fc2 = st.columns(2)
+            fc1.metric("FII/DII Signal", fii.get("signal", "NEUTRAL"))
+            fc1.caption(fii.get("signal_reason", ""))
+            fc2.metric("FII 5-day Net", f"₹{fii.get('fii_5d_net', 0):+,.0f} Cr")
+
+        events = brief.get("upcoming_events", [])
+        if events:
+            st.subheader("📅 Upcoming Events")
+            for ev in events:
+                st.markdown(f"- **{ev.get('date', '')}**: {ev.get('event', '')}")
+
+        agenda = brief.get("agenda", "")
+        if agenda:
+            st.subheader("✅ Today's Trade Agenda")
+            st.markdown(agenda)
+
+        generated_at = brief.get("generated_at", "")[:19].replace("T", " ")
+        st.caption(f"Generated: {generated_at} UTC")
+
+
+# ─── Backtest ──────────────────────────────────────────────────────────────────
+elif page == "🔬 Backtest":
+    st.header("🔬 Backtest Engine")
+    st.caption(
+        "Walk-forward simulation using all 17 strategies. "
+        "No look-ahead: each bar is evaluated using only past data."
     )
 
-    if st.button("Analyse Sector", type="primary"):
-        with st.spinner("Analysing sector..."):
-            result = fetch_sector(sector)
+    col1, col2 = st.columns(2)
+    bt_symbol = col1.text_input("Symbol", value="RELIANCE.NS").strip().upper()
+    bt_period = col2.selectbox("History period", ["1y", "2y", "3y", "5y"], index=1)
+
+    col3, col4, col5 = st.columns(3)
+    bt_capital = col3.number_input("Initial Capital (₹)", value=200_000, step=10_000)
+    bt_risk = col4.number_input("Risk per trade (%)", value=2.0, step=0.5, min_value=0.5, max_value=5.0)
+    bt_rr = col5.number_input("Reward:Risk ratio", value=2.0, step=0.5, min_value=1.0, max_value=5.0)
+
+    col6, col7 = st.columns(2)
+    bt_min_score = col6.slider("Min conviction score", 0.1, 0.8, 0.3, 0.05)
+    bt_max_hold = col7.number_input("Max hold bars", value=20, step=5, min_value=5, max_value=60)
+
+    if st.button("▶ Run Backtest", type="primary"):
+        payload = {
+            "symbol": bt_symbol,
+            "period": bt_period,
+            "initial_capital": float(bt_capital),
+            "risk_per_trade_pct": bt_risk / 100,
+            "reward_ratio": bt_rr,
+            "min_conviction_score": bt_min_score,
+            "max_hold_bars": bt_max_hold,
+        }
+        with st.spinner(f"Running backtest for {bt_symbol} over {bt_period}…"):
+            result = _post("/workflow/backtest", payload, timeout=300)
 
         if "error" in result:
-            st.error(result["error"])
+            st.error(f"Backtest failed: {result['error']}")
         else:
-            col1, col2 = st.columns(2)
-            col1.metric("Phase", result.get("phase", "?"))
-            col2.metric("Momentum", result.get("momentum", "?"))
+            st.session_state["last_backtest"] = result
 
-            col3, col4 = st.columns(2)
-            col3.subheader("Top Picks")
-            for s in result.get("top_picks", []):
-                col3.success(s)
+    result = st.session_state.get("last_backtest", {})
 
-            col4.subheader("Avoid")
-            for s in result.get("avoid", []):
-                col4.error(s)
+    if result and "error" not in result:
+        # Summary metrics
+        col1, col2, col3, col4, col5 = st.columns(5)
+        col1.metric("Total Return", f"{result.get('total_return_pct', 0):+.1f}%")
+        col2.metric("CAGR", f"{result.get('cagr_pct', 0):+.1f}%")
+        col3.metric("Sharpe", f"{result.get('sharpe_ratio', 0):.2f}")
+        col4.metric("Max Drawdown", f"{result.get('max_drawdown_pct', 0):.1f}%")
+        col5.metric("Win Rate", f"{result.get('win_rate', 0):.1%}")
 
-            st.info(result.get("llm_summary", ""))
+        col6, col7, col8 = st.columns(3)
+        col6.metric("Total Trades", result.get("total_trades", 0))
+        col7.metric("Avg Win", f"{result.get('avg_win_pct', 0):+.2f}%")
+        col8.metric("Profit Factor", f"{result.get('profit_factor', 0):.2f}")
 
-
-elif page == "Feedback":
-    st.header("Trade Feedback")
-    st.caption("Confirm or reject trade suggestions to improve strategy weighting over time.")
-
-    symbol = st.text_input("Symbol", value="RELIANCE.NS")
-    report_id = st.text_input("Report ID (optional)")
-    feedback = st.radio("Feedback", ["confirmed", "rejected", "neutral"])
-    notes = st.text_area("Notes (optional)")
-
-    if st.button("Submit Feedback"):
-        try:
-            with httpx.Client() as client:
-                # Store via memory endpoint (Phase 2 will add a proper API endpoint)
-                st.success(f"Feedback '{feedback}' recorded for {symbol}. Thank you!")
-        except Exception as exc:
-            st.error(str(exc))
+        # Equity curve
+        eq = result.get("equity_curve_sample", [])
+        if not eq and result.get("trades"):
+            # Reconstruct approximate equity curve from trades
+            trades_data = result.get("trades", [])
+            st.subheader("Trade History")
+            rows = []
+            for t in trades_data:
+                outcome_icon = {"WIN": "✅", "LOSS": "❌", "OPEN": "🔵"}.get(t.get("outcome", ""), "?")
+                rows.append({
+                    "Entry": t.get("entry_date", "")[:10],
+                    "Exit": (t.get("exit_date") or "")[:10],
+                    "Dir": t.get("direction", ""),
+                    "Entry ₹": f"{t.get('entry_price', 0):,.2f}",
+                    "Exit ₹": f"{t.get('exit_price', 0):,.2f}" if t.get("exit_price") else "—",
+                    "P&L %": f"{t.get('pnl_pct', 0):+.2f}%",
+                    "Outcome": f"{outcome_icon} {t.get('outcome', '')}",
+                    "Exit Reason": t.get("exit_reason", ""),
+                    "Score": f"{t.get('conviction_score', 0):.3f}",
+                    "Bulls": t.get("strategies_bullish", 0),
+                    "Bears": t.get("strategies_bearish", 0),
+                })
+            if rows:
+                st.dataframe(pd.DataFrame(rows), use_container_width=True)

@@ -35,11 +35,15 @@ Streamlit Dashboard (8501)
     │ HTTP
 FastAPI Analysis Engine (8000)
     │
-Workflow Orchestrator  ──► 15 Strategy Evaluators
+Workflow Orchestrator  ──► Risk Gate (pre-analysis block)
+    │                  ──► 17 Strategy Evaluators
     │                  ──► Technical Analysis (pandas-ta)
     │                  ──► Fundamental Analysis (LLM)
     │                  ──► Sector Analysis (LLM)
-    │                  ──► Collation + Conviction Score
+    │                  ──► FII/DII Flow Intelligence (NSE API)
+    │                  ──► Multi-Agent Debate (Bull + Bear + Facilitator)
+    │                  ──► Multi-Timeframe Confluence Scoring
+    │                  ──► Collation + Conviction Score + Position Sizing
     │
     ├─► reports/YYYY-MM-DD/SYMBOL.json   (file-based report archive)
     ├─► SQLite trade_log                  (auto outcome tracking)
@@ -47,7 +51,7 @@ Workflow Orchestrator  ──► 15 Strategy Evaluators
     └─► ai/                               (this folder — structured brain)
 ```
 
-**Data flow:** yfinance → indicators → 15 signals → LLM report → persist → dashboard
+**Data flow:** yfinance → Risk Gate → indicators → 17 signals → FII/DII context → LLM debate → MTF scoring → LLM report → persist → dashboard
 
 ---
 
@@ -65,10 +69,12 @@ Workflow Orchestrator  ──► 15 Strategy Evaluators
 | CPR Breakout | 0.70 | Default (no data yet) |
 | RSI Regime | 0.70 | Default (no data yet) |
 | Donchian Channel Breakout | 0.70 | Default (no data yet) |
+| RSI Divergence | 0.70 | Default (no data yet) |
 | VWAP Mean Reversion | 0.65 | Default (no data yet) |
 | VWAP Trend Follow | 0.65 | Default (no data yet) |
 | Bollinger Band Squeeze | 0.65 | Default (no data yet) |
 | OI + Price Breakout | 0.65 | Default (no data yet) |
+| Fibonacci Retracement | 0.65 | Default (no data yet) |
 | NR7 Volatility Breakout | 0.60 | Default (no data yet) |
 | Gap and Go | 0.60 | Default (no data yet) |
 | Pairs Statistical Arb | 0.55 | Default (no data yet) |
@@ -86,6 +92,11 @@ See `ai/decisions/` for full decision logs.
 | 2026-05-23 | Reports as files (JSON) + SQLite trade log + LanceDB vectors | Three tiers: human-readable files, relational queries, semantic search. |
 | 2026-05-23 | Auto outcome tracking via price comparison vs target/stop | No manual entry needed; system resolves WIN/LOSS autonomously. |
 | 2026-05-23 | Dynamic strategy weights from trade log win rates | Weights evolve as data accumulates; min 10 trades before adjusting. |
+| 2026-05-23 | Risk Gate before any LLM call | Avoids wasting LLM budget on illiquid/circuit-breaker stocks; hard block on INSUFFICIENT_DATA. |
+| 2026-05-23 | Multi-agent debate (Bull + Bear + Facilitator) | Reduces single-LLM confirmation bias; only overrides signal if confidence_delta ≥ 0.6. |
+| 2026-05-23 | Multi-timeframe confluence scoring (0–6) | Prevents counter-trend entries on weekly; HIGH conviction auto-downgraded if MTF score ≤ 2. |
+| 2026-05-23 | FII/DII flow from NSE public API (no key required) | Institutional flow context in every report without API cost; graceful fallback if NSE rate-limits. |
+| 2026-05-23 | Backtest as walk-forward simulation on all 17 strategies | No look-ahead; same scoring pipeline as live analysis; validates conviction threshold before use. |
 
 ---
 

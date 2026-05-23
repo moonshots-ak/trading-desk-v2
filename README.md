@@ -308,6 +308,50 @@ TradingDesk/
 ├── .github/copilot-instructions.md  ← Dev workflow rules (planning-first)
 ├── ai/
 │   ├── context/
+│   ├── decisions/
+│   ├── learnings/
+│   └── symbols/
+├── analysis/
+│   ├── api/                           ← FastAPI routes + schemas
+│   ├── backtest/
+│   │   └── engine.py                  ← Walk-forward backtest (all 17 strategies)
+│   ├── collation/
+│   │   ├── __init__.py                ← Full pipeline orchestrator
+│   │   ├── debate.py                  ← Multi-agent Bull/Bear/Facilitator debate
+│   │   └── weights.py                 ← Dynamic strategy weights
+│   ├── market_intelligence/
+│   │   └── fii_dii.py                 ← NSE FII/DII flow analysis
+│   ├── multi_timeframe.py             ← 3-screen confluence scoring
+│   ├── risk/
+│   │   ├── gate.py                    ← Pre-analysis risk gate
+│   │   ├── position_sizing.py         ← Fixed fractional / ATR / half-Kelly
+│   │   └── stop_loss.py               ← Multi-method stop-loss + trailing stops
+│   ├── strategies/                    ← 17 independent strategy evaluators
+│   ├── technical/
+│   ├── fundamental/
+│   └── sector/
+├── workflow/
+│   ├── orchestrator.py                ← Main pipeline runner (with risk gate)
+│   ├── watchlist.py                   ← Watchlist CRUD
+│   └── morning_brief.py               ← Pre-market brief (FII/DII + levels)
+├── data/
+│   ├── providers/
+│   │   ├── nse_scraper.py             ← Public NSE options chain (no broker)
+│   │   ├── yfinance_provider.py
+│   │   └── kite_provider.py
+│   ├── models/
+│   └── db/
+└── dashboard/app.py                   ← Streamlit UI (15 pages)
+```
+
+---
+
+## Old Project Structure (archived for reference):
+
+```
+TradingDesk/
+├── ai/
+│   ├── context/
 │   │   ├── strategy_performance.json  ← Live strategy weights + win rates
 │   │   ├── market_patterns.md         ← LLM-observed patterns
 │   │   └── sector_rotation.md         ← Sector phase history
@@ -359,6 +403,24 @@ TradingDesk/
 | 13 | OI + Price Breakout | Swing |
 | 14 | Pairs Statistical Arb | Swing |
 | 15 | Expiry Calendar Effect | Intraday |
+| 16 | RSI Divergence | Swing |
+| 17 | Fibonacci Retracement | Swing |
+
+---
+
+## Architecture Modules (New)
+
+| Module | Path | Description |
+|---|---|---|
+| **Risk Gate** | `analysis/risk/gate.py` | Pre-analysis hard checks (liquidity, volatility, ADX) |
+| **Position Sizing** | `analysis/risk/position_sizing.py` | Fixed fractional, ATR-based, half-Kelly |
+| **Stop-Loss** | `analysis/risk/stop_loss.py` | Structure, ATR, MA, and trailing stops |
+| **FII/DII Intelligence** | `analysis/market_intelligence/fii_dii.py` | NSE institutional flow analysis |
+| **NSE Scraper** | `data/providers/nse_scraper.py` | Public NSE options chain API (no broker needed) |
+| **Multi-Agent Debate** | `analysis/collation/debate.py` | Bull + Bear + Facilitator LLM debate |
+| **Multi-Timeframe** | `analysis/multi_timeframe.py` | 3-screen confluence scoring (0–6) |
+| **Morning Brief** | `workflow/morning_brief.py` | Pre-market package: snapshot + FII/DII + events |
+| **Backtest Engine** | `analysis/backtest/engine.py` | Walk-forward simulation across all 17 strategies |
 
 ---
 

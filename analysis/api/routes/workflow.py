@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -210,3 +212,98 @@ def get_agent_insights() -> dict:
         "decisions": decisions,
         "agents_md": agents_md,
     }
+
+
+# ─── Market Intelligence ──────────────────────────────────────────────────────
+
+@router.get("/market-intelligence")
+def get_market_intelligence() -> dict:
+    """Return FII/DII flow intelligence from the NSE public API."""
+    try:
+        from analysis.market_intelligence.fii_dii import get_flow_analysis
+        flow = get_flow_analysis(days=10)
+        return {
+            "fii_dii": {
+                "signal": flow.signal,
+                "signal_reason": flow.signal_reason,
+                "confidence": flow.confidence,
+                "fii_net_today": flow.fii_net_today,
+                "dii_net_today": flow.dii_net_today,
+                "fii_5d_net": flow.fii_5d_net,
+                "dii_5d_net": flow.dii_5d_net,
+                "fii_streak": flow.fii_streak,
+                "dii_streak": flow.dii_streak,
+                "divergence": flow.divergence,
+                "divergence_type": flow.divergence_type,
+                "fii_momentum": flow.fii_momentum,
+                "days": [
+                    {
+                        "trade_date": d.trade_date,
+                        "fii_net": d.fii_net,
+                        "dii_net": d.dii_net,
+                        "fii_buy": d.fii_buy,
+                        "fii_sell": d.fii_sell,
+                        "dii_buy": d.dii_buy,
+                        "dii_sell": d.dii_sell,
+                    }
+                    for d in flow.days[:10]
+                ],
+            }
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── Morning Brief ────────────────────────────────────────────────────────────
+
+@router.get("/morning-brief")
+async def get_morning_brief() -> dict:
+    """Generate and return the pre-market morning brief package."""
+    try:
+        from workflow.morning_brief import generate_morning_brief
+        return await generate_morning_brief()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ─── Backtest ─────────────────────────────────────────────────────────────────
+
+class BacktestRequest(BaseModel):
+    symbol: str
+    period: str = "2y"
+    interval: str = "1d"
+    initial_capital: float = 200_000.0
+    risk_per_trade_pct: float = 0.02
+    reward_ratio: float = 2.0
+    min_conviction_score: float = 0.3
+    max_hold_bars: int = 20
+    strategy_names: list[str] | None = None
+
+
+@router.post("/backtest")
+async def run_backtest(req: BacktestRequest) -> dict:
+    """
+    Run a walk-forward backtest using all registered strategies.
+
+    Returns full BacktestReport as JSON including:
+    - Performance metrics (return, Sharpe, drawdown, win rate)
+    - Trade log with entry/exit details
+    - Equity curve
+    """
+    try:
+        from analysis.backtest.engine import BacktestConfig, run_backtest as _run
+        config = BacktestConfig(
+            symbol=req.symbol,
+            period=req.period,
+            interval=req.interval,
+            initial_capital=req.initial_capital,
+            risk_per_trade_pct=req.risk_per_trade_pct,
+            reward_ratio=req.reward_ratio,
+            min_conviction_score=req.min_conviction_score,
+            max_hold_bars=req.max_hold_bars,
+            strategy_names=req.strategy_names,
+        )
+        report = await _run(config)
+        return report.to_dict()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

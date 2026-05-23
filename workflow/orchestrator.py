@@ -99,6 +99,39 @@ async def _analyze_symbol(symbol: str, run_id: str, db: Any) -> WorkflowSymbolRe
     from data.models import TradeLog
     from data.providers import get_provider
 
+    # ── Pre-analysis Risk Gate ─────────────────────────────────────────────────
+    risk_gate_warnings: list[str] = []
+    try:
+        provider_pre = get_provider()
+        df_pre = await provider_pre.get_ohlcv(symbol=symbol, interval="1d", period="6mo")
+        if not df_pre.empty:
+            from analysis.risk.gate import check_risk_gate
+            gate = check_risk_gate(symbol=symbol, data=df_pre)
+            if not gate.allowed:
+                logger.warning(
+                    "workflow.risk_gate_blocked",
+                    symbol=symbol,
+                    reason=gate.block_reason,
+                )
+                return WorkflowSymbolResult(
+                    symbol=symbol,
+                    final_signal="NEUTRAL",
+                    conviction="LOW",
+                    conviction_score=0.0,
+                    strategies_bullish=0,
+                    strategies_bearish=0,
+                    error=f"Risk gate blocked: {gate.block_reason}",
+                )
+            risk_gate_warnings = gate.warnings
+            if gate.warnings:
+                logger.info(
+                    "workflow.risk_gate_warnings",
+                    symbol=symbol,
+                    warnings=gate.warnings,
+                )
+    except Exception as exc:
+        logger.debug("workflow.risk_gate_error", symbol=symbol, error=str(exc))
+
     req = CollationRequest(
         symbol=symbol,
         include_fundamental=True,

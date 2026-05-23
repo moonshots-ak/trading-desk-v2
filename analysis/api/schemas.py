@@ -116,6 +116,18 @@ class CollationRequest(BaseModel):
     include_sector: bool = True
 
 
+class PositionSizing(BaseModel):
+    """Recommended position size for the trade."""
+    method: str = "fixed_fractional"
+    shares: int = 0
+    capital_required: float = 0.0
+    risk_amount: float = 0.0
+    risk_pct_of_capital: float = 0.0
+    risk_reward: float = 0.0
+    trailing_stop: float | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
 class CollationResponse(BaseModel):
     symbol: str
     final_signal: Signal
@@ -123,6 +135,10 @@ class CollationResponse(BaseModel):
     conviction_score: float = 0.0
     target_price: float | None = None
     stop_loss: float | None = None
+    trailing_stop: float | None = None
+    position_sizing: PositionSizing | None = None
+    mtf_score: int | None = None          # multi-timeframe confluence score (0–6)
+    fii_signal: str | None = None         # FII/DII flow signal: BULLISH/BEARISH/NEUTRAL
     investment_thesis: list[str]
     risk_factors: list[str]
     strategy_matrix: list[SignalResult]

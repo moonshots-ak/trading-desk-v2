@@ -23,6 +23,9 @@ STRATEGY_WEIGHTS: dict[str, float] = {
     "OI + Price Breakout": 0.65,
     "Pairs Statistical Arb": 0.55,
     "Expiry Calendar Effect": 0.5,
+    # ── Round 1 additions ────────────────────────────────────────────────────
+    "RSI Divergence": 0.70,
+    "Fibonacci Retracement": 0.65,
 }
 
 SIGNAL_SCORE: dict[str, float] = {
