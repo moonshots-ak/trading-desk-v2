@@ -21,11 +21,11 @@ Example: `feat(strategies): add CPR breakout strategy evaluator`
 
 ```
 OpenClaw (Node.js gateway)  ──HTTP──►  FastAPI Analysis Engine (Python :8000)
-     │ Telegram ↔              │             ├── analysis/strategies/   (15 evaluators)
-     │ LiteLLM multi-LLM       │             ├── analysis/technical/
-     │ Cron scheduling         │             ├── analysis/fundamental/
-     └─────────────────────────┘             ├── analysis/sector/
-                                             ├── analysis/collation/
+     │ Telegram ↔              │             ├── engine/strategies/   (15 evaluators)
+     │ LiteLLM multi-LLM       │             ├── engine/technical/
+     │ Cron scheduling         │             ├── engine/fundamental/
+     └─────────────────────────┘             ├── engine/sector/
+                                             ├── engine/collation/
 ChromaDB (:8001) ◄─────────────────────────────── memory/
 Streamlit (:8501) ◄──────────────── dashboard/
 ```
@@ -34,8 +34,8 @@ Streamlit (:8501) ◄──────────────── dashboard/
 
 | Path | Purpose |
 |---|---|
-| `analysis/strategies/` | 15 independent strategy evaluators. Each in its own file. |
-| `analysis/api/` | FastAPI app. Routes proxy to strategy/technical/fundamental modules. |
+| `engine/strategies/` | 15 independent strategy evaluators. Each in its own file. |
+| `api/` | FastAPI app. Routes proxy to strategy/technical/fundamental modules. |
 | `llm/` | LiteLLM abstraction. ALL LLM calls go through `llm/provider.py`. |
 | `data/providers/` | Market data. All data access goes through `BaseProvider`. |
 | `memory/` | ChromaDB RAG. Past reports stored as embeddings. |
@@ -68,9 +68,9 @@ import google.generativeai as genai  # not here
 
 ### Strategy Evaluators
 Every strategy must:
-1. Extend `BaseStrategy` from `analysis/strategies/base_strategy.py`
+1. Extend `BaseStrategy` from `engine/strategies/base_strategy.py`
 2. Return a `SignalResult` (never raise on bad data — return `SignalResult.neutral()`)
-3. Live in its own file under `analysis/strategies/`
+3. Live in its own file under `engine/strategies/`
 4. Have no side effects (pure functions over DataFrames)
 5. Be independently unit-testable
 
@@ -99,12 +99,12 @@ yf.download(...)
 ---
 
 ## Adding a New Strategy — Checklist
-1. Create `analysis/strategies/<strategy_name>.py` extending `BaseStrategy`
-2. Register in `analysis/strategies/__init__.py` strategy registry
-3. Add route to `analysis/api/routes/strategies.py`
+1. Create `engine/strategies/<strategy_name>.py` extending `BaseStrategy`
+2. Register in `engine/strategies/__init__.py` strategy registry
+3. Add route to `api/routes/strategies.py`
 4. Add a doc in `docs/strategies/<strategy_name>.md` (rationale, params, signals)
 5. Add tests in `tests/strategies/test_<strategy_name>.py`
-6. Update collation weights in `analysis/collation/weights.py`
+6. Update collation weights in `engine/collation/weights.py`
 
 ## Adding a New LLM Provider
 1. Add provider key/model to `config/settings.py` and `config/.env.example`

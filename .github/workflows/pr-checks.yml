@@ -30,14 +30,14 @@ jobs:
         run: ruff check .
 
       - name: Type check (mypy)
-        run: mypy analysis/ data/ llm/ config/ --ignore-missing-imports
+        run: mypy api/ engine/ data/ llm/ config/ --ignore-missing-imports
 
       - name: Run tests
         env:
           APP_ENV: testing
           LLM_PROVIDER: gemini
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: pytest tests/ -v --cov=analysis --cov-report=term-missing
+        run: pytest tests/ -v --cov=engine --cov=api --cov-report=term-missing
 
   branch-protection:
     name: Block direct push to main

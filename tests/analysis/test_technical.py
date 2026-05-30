@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import pandas as pd
 
-from analysis.technical import compute_indicators
+from engine.technical import compute_indicators
 
 
 class TestComputeIndicators:

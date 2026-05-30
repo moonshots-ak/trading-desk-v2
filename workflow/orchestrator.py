@@ -10,7 +10,7 @@ from typing import Any
 
 import structlog
 
-from analysis.api.schemas import (
+from api.schemas import (
     CollationRequest,
     WorkflowRunResult,
     WorkflowSymbolResult,
@@ -34,7 +34,7 @@ async def run_workflow(symbols: list[str] | None = None) -> WorkflowRunResult:
       5. Generate LLM conviction report (collation)
       6. Persist report to reports/YYYY-MM-DD/SYMBOL.json
       7. Log BUY/SELL signals to SQLite trade log
-      8. Update ai/ context files
+      8. Update context/ context files
     """
     from workflow.watchlist import load_watchlist
 
@@ -95,7 +95,7 @@ async def run_workflow(symbols: list[str] | None = None) -> WorkflowRunResult:
 
 async def _analyze_symbol(symbol: str, run_id: str, db: Any) -> WorkflowSymbolResult:
     """Full pipeline for a single symbol."""
-    from analysis.collation import generate_report
+    from engine.collation import generate_report
     from data.models import TradeLog
     from data.providers import get_provider
 
@@ -105,7 +105,7 @@ async def _analyze_symbol(symbol: str, run_id: str, db: Any) -> WorkflowSymbolRe
         provider_pre = get_provider()
         df_pre = await provider_pre.get_ohlcv(symbol=symbol, interval="1d", period="6mo")
         if not df_pre.empty:
-            from analysis.risk.gate import check_risk_gate
+            from engine.risk.gate import check_risk_gate
             gate = check_risk_gate(symbol=symbol, data=df_pre)
             if not gate.allowed:
                 logger.warning(
@@ -275,7 +275,7 @@ async def _resolve_open_trades(db: Any) -> None:
 # ─── AI context updates ───────────────────────────────────────────────────────
 
 def _update_ai_context(db: Any, results: list[WorkflowSymbolResult], run_id: str) -> None:
-    """Write updated learnings and summaries to the ai/ folder after a run."""
+    """Write updated learnings and summaries to the context/ folder after a run."""
     ai_dir = Path(settings.ai_dir)
 
     # 1. Recompute and save strategy performance
@@ -331,7 +331,7 @@ def _compute_strategy_performance(db: Any) -> dict[str, Any]:
     Calculate per-strategy win rates from resolved StrategyPerformance rows.
     Dynamic weights are applied only when a strategy has ≥10 resolved trades.
     """
-    from analysis.collation.weights import STRATEGY_WEIGHTS
+    from engine.collation.weights import STRATEGY_WEIGHTS
     from data.models import StrategyPerformance
 
     rows = db.query(StrategyPerformance).filter(

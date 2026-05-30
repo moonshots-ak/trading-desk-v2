@@ -37,7 +37,7 @@ async def generate_morning_brief() -> dict[str, Any]:
 
     # ── 2. FII/DII flows ──────────────────────────────────────────────────────
     try:
-        from analysis.market_intelligence.fii_dii import get_flow_analysis
+        from engine.market_intelligence.fii_dii import get_flow_analysis
         flow = get_flow_analysis(days=10)
         result["fii_dii"] = {
             "signal": flow.signal,

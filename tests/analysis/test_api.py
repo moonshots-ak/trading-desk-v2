@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from analysis.api.main import app
+from api.main import app
 
 client = TestClient(app)
 
@@ -57,7 +57,7 @@ class TestTradingViewWebhook:
 
     def test_valid_alert_with_dev_passphrase(self, monkeypatch):
         """In development mode with no secret set, passphrase check passes."""
-        import analysis.api.main  # ensure app is loaded
+        import api.main  # ensure app is loaded
         from config import settings
         monkeypatch.setattr(settings, "tradingview_webhook_secret", "")
         monkeypatch.setattr(settings, "app_env", "development")

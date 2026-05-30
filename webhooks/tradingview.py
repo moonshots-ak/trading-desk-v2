@@ -123,8 +123,8 @@ async def _process_alert(symbol: str, alert: TradingViewAlert) -> None:
     Stores the report in memory and can send Telegram notification.
     """
     try:
-        from analysis.collation import generate_report
-        from analysis.api.schemas import CollationRequest
+        from engine.collation import generate_report
+        from api.schemas import CollationRequest
         from memory import store_report
 
         req = CollationRequest(symbol=symbol, include_fundamental=True, include_sector=True)

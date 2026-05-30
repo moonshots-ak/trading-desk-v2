@@ -10,10 +10,10 @@
 
 1. Read `## Current State` to understand where the system stands today
 2. Read `## Architecture Decisions` to understand why things are built the way they are
-3. Check `ai/context/strategy_performance.json` for current strategy weights
-4. Check `ai/context/market_patterns.md` for observed market patterns
-5. After any significant code change, append to `ai/decisions/`
-6. After any trade outcome, the system auto-updates `ai/symbols/` and this file
+3. Check `context/strategy_performance.json` for current strategy weights
+4. Check `context/market_patterns.md` for observed market patterns
+5. After any significant code change, append to `context/decisions/`
+6. After any trade outcome, the system auto-updates `context/symbols/` and this file
 
 ---
 
@@ -48,7 +48,7 @@ Workflow Orchestrator  ──► Risk Gate (pre-analysis block)
     ├─► reports/YYYY-MM-DD/SYMBOL.json   (file-based report archive)
     ├─► SQLite trade_log                  (auto outcome tracking)
     ├─► LanceDB memory/vectordb           (semantic RAG)
-    └─► ai/                               (this folder — structured brain)
+    └─► context/                               (this folder — structured brain)
 ```
 
 **Data flow:** yfinance → Risk Gate → indicators → 17 signals → FII/DII context → LLM debate → MTF scoring → LLM report → persist → dashboard
@@ -57,7 +57,7 @@ Workflow Orchestrator  ──► Risk Gate (pre-analysis block)
 
 ## Strategy Performance Summary
 
-> Source of truth: `ai/context/strategy_performance.json`
+> Source of truth: `context/strategy_performance.json`
 > Updated automatically after each workflow run once outcomes accumulate.
 
 | Strategy | Default Weight | Status |
@@ -84,7 +84,7 @@ Workflow Orchestrator  ──► Risk Gate (pre-analysis block)
 
 ## Architecture Decisions
 
-See `ai/decisions/` for full decision logs.
+See `context/decisions/` for full decision logs.
 
 | Date | Decision | Rationale |
 |---|---|---|
@@ -102,7 +102,7 @@ See `ai/decisions/` for full decision logs.
 
 ## What Works (Learnings)
 
-> See `ai/learnings/what_worked.md` for detail.
+> See `context/learnings/what_worked.md` for detail.
 
 - Supertrend + ADX is the most reliable swing signal (per design, high confidence)
 - EMA Crossover + MACD combination = strong confluence signal
@@ -111,7 +111,7 @@ See `ai/decisions/` for full decision logs.
 
 ## What Failed (Anti-patterns to Avoid)
 
-> See `ai/learnings/what_failed.md` for detail.
+> See `context/learnings/what_failed.md` for detail.
 
 - OI + Price Breakout can give false signals on illiquid stocks
 - Pairs Arb only meaningful for correlated sector peers (same sector mandatory)
@@ -123,10 +123,10 @@ See `ai/decisions/` for full decision logs.
 1. **All LLM calls** go through `llm/provider.py` — never instantiate clients directly
 2. **All data access** goes through `data/providers/` — never import `yfinance` directly in analysis code
 3. **All strategies** must extend `BaseStrategy` and return `SignalResult.neutral()` on bad data
-4. **All workflow state** is written to `ai/` — never store agent memory elsewhere
+4. **All workflow state** is written to `context/` — never store agent memory elsewhere
 5. **Config** comes from `config/settings.py` — never `os.environ` directly
-6. **After any significant change**, update `ai/decisions/` with a dated entry
-7. **Dynamic weights** live in `ai/context/strategy_performance.json` — do not hardcode new weights in `weights.py`
+6. **After any significant change**, update `context/decisions/` with a dated entry
+7. **Dynamic weights** live in `context/strategy_performance.json` — do not hardcode new weights in `weights.py`
 
 ---
 
@@ -141,9 +141,9 @@ SBIN.NS, BAJFINANCE.NS, WIPRO.NS, SUNPHARMA.NS, MARUTI.NS
 
 ## Links
 
-- Strategy evaluators: `analysis/strategies/` (15 files)
+- Strategy evaluators: `engine/strategies/` (15 files)
 - Workflow orchestrator: `workflow/orchestrator.py`
-- API routes: `analysis/api/routes/workflow.py`
+- API routes: `api/routes/workflow.py`
 - Dashboard: `dashboard/app.py`
 - Settings: `config/settings.py`
 - DB models: `data/models/__init__.py`

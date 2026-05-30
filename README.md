@@ -20,7 +20,7 @@ Streamlit Dashboard (8501)   ←→   FastAPI Analysis Engine (8000)
                                         │
                           ┌─────────────┼──────────────┐
                           │             │              │
-                   reports/        SQLite          ai/ (brain)
+                   reports/        SQLite          context/ (brain)
                  (JSON files)    trade_log       AGENTS.md
                                               LanceDB (RAG)
 ```
@@ -103,7 +103,7 @@ In a new terminal:
 
 ```bash
 source .venv/bin/activate
-uvicorn analysis.api.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Verify it's running:
@@ -168,7 +168,7 @@ For each symbol in the watchlist:
   7. Generate institutional-quality report via LLM
   8. Persist report → reports/YYYY-MM-DD/SYMBOL.json
   9. Log BUY/SELL signals → SQLite trade_log
-  10. Update ai/ brain files (symbol summary, strategy performance)
+  10. Update context/ brain files (symbol summary, strategy performance)
 
 Before each run:
   → Resolve outcomes for any open trades (compare price vs target/stop-loss)
@@ -202,26 +202,26 @@ The system gets smarter with every trade:
 Trade outcome resolved (WIN/LOSS)
     │
     ▼
-ai/context/strategy_performance.json updated
+context/strategy_performance.json updated
     │  (win rate per strategy recalculated)
     ▼
-analysis/collation/weights.py reads dynamic weights
+engine/collation/weights.py reads dynamic weights
     │  (strategies with ≥10 trades get adjusted weight)
     ▼
 Future analyses use evolved weights
 ```
 
-The `ai/` folder is the project brain:
+The `context/` folder is the project brain:
 
 | File | Auto-updated |
 |---|---|
-| `ai/context/strategy_performance.json` | After every run |
-| `ai/context/market_patterns.md` | After LLM observes patterns |
-| `ai/symbols/SYMBOL/summary.md` | After each symbol analysis |
-| `ai/symbols/SYMBOL/trade_history.jsonl` | After each symbol analysis |
+| `context/strategy_performance.json` | After every run |
+| `context/market_patterns.md` | After LLM observes patterns |
+| `context/symbols/SYMBOL/summary.md` | After each symbol analysis |
+| `context/symbols/SYMBOL/trade_history.jsonl` | After each symbol analysis |
 | `AGENTS.md` | After every run (current state section) |
 
-`ai/decisions/` is written manually when architectural decisions are made.
+`context/decisions/` is written manually when architectural decisions are made.
 
 ---
 
@@ -412,15 +412,15 @@ TradingDesk/
 
 | Module | Path | Description |
 |---|---|---|
-| **Risk Gate** | `analysis/risk/gate.py` | Pre-analysis hard checks (liquidity, volatility, ADX) |
-| **Position Sizing** | `analysis/risk/position_sizing.py` | Fixed fractional, ATR-based, half-Kelly |
-| **Stop-Loss** | `analysis/risk/stop_loss.py` | Structure, ATR, MA, and trailing stops |
-| **FII/DII Intelligence** | `analysis/market_intelligence/fii_dii.py` | NSE institutional flow analysis |
+| **Risk Gate** | `engine/risk/gate.py` | Pre-analysis hard checks (liquidity, volatility, ADX) |
+| **Position Sizing** | `engine/risk/position_sizing.py` | Fixed fractional, ATR-based, half-Kelly |
+| **Stop-Loss** | `engine/risk/stop_loss.py` | Structure, ATR, MA, and trailing stops |
+| **FII/DII Intelligence** | `engine/market_intelligence/fii_dii.py` | NSE institutional flow analysis |
 | **NSE Scraper** | `data/providers/nse_scraper.py` | Public NSE options chain API (no broker needed) |
-| **Multi-Agent Debate** | `analysis/collation/debate.py` | Bull + Bear + Facilitator LLM debate |
-| **Multi-Timeframe** | `analysis/multi_timeframe.py` | 3-screen confluence scoring (0–6) |
+| **Multi-Agent Debate** | `engine/collation/debate.py` | Bull + Bear + Facilitator LLM debate |
+| **Multi-Timeframe** | `engine/technical/multi_timeframe.py` | 3-screen confluence scoring (0–6) |
 | **Morning Brief** | `workflow/morning_brief.py` | Pre-market package: snapshot + FII/DII + events |
-| **Backtest Engine** | `analysis/backtest/engine.py` | Walk-forward simulation across all 17 strategies |
+| **Backtest Engine** | `engine/backtest/engine.py` | Walk-forward simulation across all 17 strategies |
 
 ---
 

@@ -20,4 +20,4 @@ RUN mkdir -p data/db memory/vectordb
 EXPOSE 8000 8501
 
 # Default: run API. Override CMD in docker-compose for dashboard.
-CMD ["uvicorn", "analysis.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

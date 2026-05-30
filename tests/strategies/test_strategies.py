@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 import pandas as pd
 
-from analysis.strategies import STRATEGY_REGISTRY
-from analysis.strategies.base_strategy import BaseStrategy
-from analysis.api.schemas import SignalResult
+from engine.strategies import STRATEGY_REGISTRY
+from engine.strategies.base_strategy import BaseStrategy
+from api.schemas import SignalResult
 
 
 VALID_SIGNALS = {"BUY", "SELL", "HOLD", "NEUTRAL"}
